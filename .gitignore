@@ -1,7 +1,7 @@
 /target/
 /saves/
 /reports/
+/work/
 *.pdb
 *.ilk
 *.log
-
