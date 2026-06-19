@@ -2,6 +2,7 @@
 /saves/
 /reports/
 /work/
+/outputs/
 *.pdb
 *.ilk
 *.log
