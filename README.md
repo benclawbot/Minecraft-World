@@ -1,17 +1,111 @@
-# Fable Voxel
+# Minecraft World
 
-Fable Voxel is a native Windows creative voxel sandbox built specifically for an LG Gram 16-class machine with an Intel i7, 16 GB RAM, Intel Iris Xe graphics, and a 2560x1600 display. It favors stylized atmosphere, scenic terrain, and consistent frame pacing over expensive realism.
+Minecraft World is a native Windows voxel sandbox focused on scenic procedural worlds, responsive creative-mode building, and unusually high performance on integrated graphics. The executable identifies itself as **Fable Voxel**, the engine and game name used throughout the source.
 
-The game includes deterministic mountains, valleys, plateaus, cliffs, rivers, trees, water, editable blocks, atomic saves, a dynamic sun and moon, atmospheric fog, layered procedural clouds, distant silhouettes, GPU foliage wind, animated water, ambient and directional lighting, emissive torches, one bounded shadow cascade, frustum and distance culling, greedy meshing, worker-thread chunk generation, mesh caching, and automatic quality scaling.
+It was designed around an LG Gram 16-class target: Intel i7 CPU, 16 GB RAM, Intel Iris Xe graphics, and a 2560×1600 display. Instead of chasing expensive AAA techniques, the renderer concentrates its budget on atmosphere, color, silhouettes, motion, and long vistas.
 
-## Quick start
+> This is an independent voxel-engine project inspired by block-building sandbox games. It is not affiliated with or endorsed by Mojang Studios or Microsoft.
 
-Run `FableVoxel.exe`. Click the window to capture the mouse. The game saves to `saves/world.ron` next to the executable.
+## Screenshots
+
+### Coastline, river system, atmospheric clouds, and water
+
+![Coastline and river running at 272 FPS on Intel Iris Xe](docs/images/coastline-272fps.png)
+
+### Forested mountain terrain and deep valley
+
+![Forested mountain terrain running at 298 FPS on Intel Iris Xe](docs/images/mountain-298fps.png)
+
+The screenshots show live gameplay readings of **272 FPS** and **298 FPS** on Intel Iris Xe. These are observed scene-level results rather than controlled averages; the reproducible benchmark results are documented separately below.
+
+## What it does
+
+Minecraft World generates deterministic voxel terrain from a 64-bit seed. The generator combines broad continental forms, ridge fields, erosion, valley shaping, plateaus, warped rivers, beaches, snow lines, material strata, and deterministic tree placement. The result is intended to create memorable vistas rather than Alpha-era rolling noise.
+
+The current build is a playable creative sandbox. You can fly through the world, mine blocks, place materials from the hotbar, save and reload changes, explore an animated day/night environment, and stream new terrain continuously without running world generation on the gameplay thread.
+
+Visual systems include:
+
+- Analytic sky gradients with dynamic sun and moon movement.
+- Lightweight, infinitely scrolling procedural cloud layers.
+- Atmospheric fog and distant mountain silhouettes.
+- Animated translucent water with vertex waves and sky-reflection approximation.
+- GPU-driven foliage sway with no per-leaf CPU simulation.
+- Ambient skylight, directional sun lighting, emissive torches, and one bounded shadow cascade.
+- Palette-based color grading designed for clarity and atmosphere instead of PBR realism.
+
+World and engine systems include:
+
+- 16×128×16 chunks with compact one-byte block storage.
+- Boundary-aware greedy meshing with separate opaque and water geometry.
+- Bounded worker queues for generation and remeshing.
+- Frustum culling, distance culling, mesh caching, and per-frame upload budgets.
+- Sparse block overrides, so saves store edits rather than regenerated terrain.
+- Atomic, versioned save files with input validation and size limits.
+- Automatic quality scaling that preserves gameplay and simulation fidelity.
+- Headless CPU, persistence, streaming, and memory benchmark tooling.
+
+## Performance
+
+The game was built around a minimum target of 40 FPS, a preferred target of 60 FPS, a default 12-chunk render distance, and a process-memory ceiling of 4 GB.
+
+### Observed gameplay
+
+The attached screenshots show 272 FPS and 298 FPS during normal exploration after the nearby world had streamed in. Both captures used the Intel Iris Xe adapter with quality tier `q0`, meaning the automatic quality scaler had not reduced shadows, clouds, foliage motion, or render distance.
+
+### Reproducible 2560×1600 benchmark
+
+A release-mode fullscreen run on June 19, 2026 continuously moved and streamed terrain for 30 sampled seconds:
+
+| Metric | Result |
+|---|---:|
+| GPU | Intel Iris Xe Graphics |
+| Resolution | 2560×1600 |
+| Average FPS | 100.33 |
+| Average frame time | 9.97 ms |
+| p95 frame time | 17.48 ms |
+| p99 frame time | 22.81 ms |
+| Peak process memory | 286.6 MB |
+| Loaded chunks | 577 |
+| Final quality tier | q0 |
+
+The benchmark is intentionally more demanding than a still gameplay view: it runs fullscreen at the target resolution while moving continuously and forcing chunk generation, meshing, upload, culling, and eviction.
+
+### CPU and persistence suite
+
+The release benchmark generated and meshed 876 chunks while also running the required world, traversal, edit, save, reload, and inventory scenarios:
+
+| Metric | Result |
+|---|---:|
+| Chunk generation average | 0.54 ms |
+| Chunk generation p99 | 1.13 ms |
+| Greedy meshing average | 4.70 ms |
+| Greedy meshing p99 | 7.58 ms |
+| Benchmark process peak memory | 8.2 MB |
+| Seeds generated | 10 |
+| Continuous traversal | 10,000 blocks |
+| Block edits | 10,000 |
+| Save/reload cycles | 100 |
+
+A separate 120-second accelerated soak generated and meshed 20,228 chunks with an 8.7 MB benchmark-process peak. The two-hour release gate is available through the command below; the shorter soak is not presented as a completed two-hour test.
+
+## Adaptive quality
+
+The scaler watches rolling frame time and uses hysteresis to avoid visual flicker. If performance remains below 45 FPS, it reduces cost in this order:
+
+1. Shadow distance and resolution.
+2. Cloud density.
+3. Foliage animation amplitude.
+4. Render distance, down to a hard minimum of six chunks.
+
+Gameplay functionality, world generation, block interaction, save fidelity, and simulation quality are never reduced.
+
+## Controls
 
 | Control | Action |
 |---|---|
 | Mouse | Look |
-| W A S D | Move |
+| W / A / S / D | Move |
 | Space / Shift | Fly up / down |
 | Left Control | Sprint |
 | Left click | Mine block |
@@ -19,32 +113,99 @@ Run `FableVoxel.exe`. Click the window to capture the mouse. The game saves to `
 | 1–8 | Select stone, dirt, grass, sand, snow, wood, leaves, or torch |
 | F5 | Save |
 | F9 | Reload |
-| Escape | Release mouse |
+| Escape | Release the mouse |
 
-## Build
+The game writes its world state to `saves/world.ron`.
 
-Install stable Rust with the x86_64-pc-windows-msvc toolchain and Visual Studio 2022 C++ Build Tools. From a Visual Studio x64 developer shell, run `cargo build --release --bins`. The game is produced at `target/release/fable-voxel.exe`, and the headless benchmark is produced at `target/release/voxel-bench.exe`.
+## Build and run
 
-The renderer uses wgpu 29.0.3 on DirectX 12 and winit 0.30.13. DirectX 12 is selected deliberately to avoid unrelated Vulkan layer configuration on the target Windows laptop.
+Requirements:
 
-## Performance validation
+- Windows 10 or Windows 11 with DirectX 12 support.
+- Stable Rust with the `x86_64-pc-windows-msvc` toolchain.
+- Visual Studio 2022 C++ Build Tools.
 
-Run `voxel-bench.exe` for the complete CPU and persistence suite. It generates ten seeded worlds, simulates a 10,000-block traversal, performs 10,000 edits, saves and reloads 100 times, stresses block selection one million times, measures generation and meshing spikes, and writes `reports/cpu-benchmark.json`.
+Open an x64 Visual Studio developer shell, then run:
 
-Run `FableVoxel.exe --benchmark-seconds 60` for a fullscreen 2560x1600 GPU and streaming benchmark. It warms up for five seconds, moves continuously through the world, samples frame times and memory, then writes `reports/gpu-benchmark.json` and exits.
+```powershell
+cargo build --release --bins
+.\target\release\fable-voxel.exe
+```
 
-Run `voxel-bench.exe --soak-seconds 7200` for the required two-hour memory soak. This intentionally takes two hours and writes its result into the CPU benchmark report. A release candidate should retain both JSON files with its build.
+The build embeds its WGSL shaders, so the release executable does not require a separate assets directory.
 
-## Measured target result
+## Validation commands
 
-The June 19, 2026 release-mode run on Intel Iris Xe at 2560x1600 sampled 3,010 frames over 30 seconds while moving and streaming continuously. It measured 100.33 average FPS, 9.97 ms average frame time, 17.48 ms p95, 22.81 ms p99, 286.6 MB peak process memory, 577 loaded chunks, and quality step zero. The separate CPU suite generated and meshed 876 chunks with 1.13 ms generation p99 and 7.58 ms meshing p99.
+Run all tests and lint checks:
 
-These results exceed the 40 FPS minimum, 60 FPS target, 12-chunk default render distance, and 4 GB memory ceiling on the tested machine. The two-hour soak command is supplied as a release gate; the included short run is not represented as a completed two-hour test.
+```powershell
+cargo fmt --all --check
+cargo clippy --all-targets -- -D warnings
+cargo test --all-targets
+```
+
+Run the complete CPU and persistence suite:
+
+```powershell
+.\target\release\voxel-bench.exe
+```
+
+Run a fullscreen GPU and streaming benchmark:
+
+```powershell
+.\target\release\fable-voxel.exe --benchmark-seconds 60
+```
+
+Run the full two-hour memory soak:
+
+```powershell
+.\target\release\voxel-bench.exe --soak-seconds 7200
+```
+
+Reports are written to `reports/cpu-benchmark.json` and `reports/gpu-benchmark.json`.
 
 ## Architecture
 
-Pure world logic lives in the library and does not depend on the GPU. Chunk generation and greedy meshing run through bounded worker channels. The gameplay thread accepts at most two completed chunk uploads per frame, which prevents generation bursts from freezing interaction. Player changes are sparse overrides, so saving does not serialize generated terrain.
+The project separates deterministic game logic from graphics. Terrain generation, chunk storage, meshing, ray casting, save handling, adaptive quality, and benchmark scenarios live in the library and can be tested without opening a GPU window.
 
-The renderer uses explicit passes for the shadow map, analytic sky and clouds, opaque terrain, transparent water, and crosshair. Visual quality comes from palette, sky gradients, atmospheric perspective, silhouettes, motion, and composition rather than PBR, SSR, ray tracing, global illumination, or volumetric ray marching.
+The native application uses:
 
-Architectural rationale is recorded in [ADR-0001](docs/decisions/0001-native-rust-wgpu.md). The complete design and implementation plan are under `docs/superpowers`.
+- **Rust 1.96** for predictable native performance and memory control.
+- **wgpu 29** with the DirectX 12 backend for rendering.
+- **winit 0.30** for the Windows event loop, input, and window lifecycle.
+- **glam** for camera and matrix math.
+- **crossbeam-channel** for bounded worker communication.
+- **serde + RON** for readable, versioned world saves.
+
+The render sequence is explicit:
+
+1. A single directional shadow-map pass covers the near field.
+2. An analytic full-screen sky pass draws gradients, sun, moon, clouds, and silhouettes.
+3. The opaque terrain pass draws culled greedy meshes with fog and stylized lighting.
+4. The transparent water pass draws back-to-front with animated wave displacement.
+5. A minimal UI pass draws the crosshair and material hotbar.
+
+Generation and meshing run on a small worker pool. The gameplay thread requests prioritized chunks based on distance and camera direction, consumes at most two completed builds per frame, and uploads meshes incrementally. Bounded request/result channels prevent unbounded memory growth and keep streaming pressure away from input and rendering.
+
+## Repository layout
+
+```text
+src/
+  app.rs          Window events, input, gameplay loop, and streaming orchestration
+  benchmark.rs    Automated CPU, edit, save, traversal, and soak scenarios
+  block.rs        Block types and render/material properties
+  camera.rs       Camera transforms and frustum checks
+  chunk.rs        Chunk coordinates and compact block storage
+  mesh.rs         Boundary-aware greedy mesher
+  renderer.rs     DirectX 12/wgpu render passes and adaptive visual settings
+  save.rs         Validated, atomic world persistence
+  streaming.rs    Bounded generation and remeshing workers
+  terrain.rs      Scenic deterministic world generator
+  world.rs        Loaded chunks, sparse edits, dirty regions, and torch indexing
+shaders/
+  scene.wgsl      Sky, terrain, water, shadows, fog, foliage, and torch lighting
+  ui.wgsl         Crosshair and hotbar
+tests/            Behavioral and stress-oriented integration tests
+```
+
+The architectural rationale is recorded in [ADR-0001](docs/decisions/0001-native-rust-wgpu.md). The original design specification and implementation plan are under `docs/superpowers`.
