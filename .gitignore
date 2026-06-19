@@ -1,0 +1,7 @@
+/target/
+/saves/
+/reports/
+*.pdb
+*.ilk
+*.log
+
