@@ -37,7 +37,7 @@ Run `voxel-bench.exe --soak-seconds 7200` for the required two-hour memory soak.
 
 ## Measured target result
 
-The June 19, 2026 release-mode run on Intel Iris Xe at 2560x1600 sampled 2,366 frames over 20 seconds. It measured 118.28 average FPS, 8.45 ms average frame time, 16.52 ms p95, 18.10 ms p99, 304.1 MB peak process memory, 579 loaded chunks, and quality step zero. The separate CPU suite generated and meshed 876 chunks with 0.775 ms generation p99 and 5.922 ms meshing p99.
+The June 19, 2026 release-mode run on Intel Iris Xe at 2560x1600 sampled 3,010 frames over 30 seconds while moving and streaming continuously. It measured 100.33 average FPS, 9.97 ms average frame time, 17.48 ms p95, 22.81 ms p99, 286.6 MB peak process memory, 577 loaded chunks, and quality step zero. The separate CPU suite generated and meshed 876 chunks with 1.13 ms generation p99 and 7.58 ms meshing p99.
 
 These results exceed the 40 FPS minimum, 60 FPS target, 12-chunk default render distance, and 4 GB memory ceiling on the tested machine. The two-hour soak command is supplied as a release gate; the included short run is not represented as a completed two-hour test.
 
@@ -48,4 +48,3 @@ Pure world logic lives in the library and does not depend on the GPU. Chunk gene
 The renderer uses explicit passes for the shadow map, analytic sky and clouds, opaque terrain, transparent water, and crosshair. Visual quality comes from palette, sky gradients, atmospheric perspective, silhouettes, motion, and composition rather than PBR, SSR, ray tracing, global illumination, or volumetric ray marching.
 
 Architectural rationale is recorded in [ADR-0001](docs/decisions/0001-native-rust-wgpu.md). The complete design and implementation plan are under `docs/superpowers`.
-
