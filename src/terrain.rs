@@ -89,6 +89,29 @@ impl TerrainGenerator {
         chunk
     }
 
+    pub fn block_at(&self, x: i32, y: i32, z: i32) -> Block {
+        if !(0..CHUNK_HEIGHT as i32).contains(&y) {
+            return Block::Air;
+        }
+        let height = self.height_at(x, z);
+        if y > height {
+            return if y <= Self::SEA_LEVEL {
+                Block::Water
+            } else {
+                Block::Air
+            };
+        }
+        if y == 0 || height - y > 4 {
+            Block::Stone
+        } else if y == height {
+            self.surface_block(x, z, height)
+        } else if self.surface_block(x, z, height) == Block::Sand {
+            Block::Sand
+        } else {
+            Block::Dirt
+        }
+    }
+
     fn surface_block(&self, x: i32, z: i32, height: i32) -> Block {
         if height <= Self::SEA_LEVEL + 2 {
             Block::Sand
@@ -239,4 +262,3 @@ fn smoothstep(edge0: f64, edge1: f64, value: f64) -> f64 {
     let t = ((value - edge0) / (edge1 - edge0)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
-
