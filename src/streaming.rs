@@ -21,17 +21,22 @@ pub struct ChunkBuild {
 }
 
 pub struct StreamWorkerPool {
-    request_tx: Option<Sender<ChunkPos>>,
+    request_tx: Option<Sender<ChunkJob>>,
     result_rx: Receiver<ChunkBuild>,
     pending: Arc<Mutex<HashSet<ChunkPos>>>,
     workers: Vec<JoinHandle<()>>,
+}
+
+enum ChunkJob {
+    Generate(ChunkPos),
+    Remesh(Chunk),
 }
 
 impl StreamWorkerPool {
     pub fn new(seed: u64, worker_count: usize, queue_capacity: usize) -> Self {
         let worker_count = worker_count.max(1);
         let queue_capacity = queue_capacity.max(worker_count);
-        let (request_tx, request_rx) = bounded::<ChunkPos>(queue_capacity);
+        let (request_tx, request_rx) = bounded::<ChunkJob>(queue_capacity);
         let (result_tx, result_rx) = bounded::<ChunkBuild>(queue_capacity);
         let pending = Arc::new(Mutex::new(HashSet::with_capacity(queue_capacity * 2)));
         let generator = Arc::new(TerrainGenerator::new(seed));
@@ -46,9 +51,14 @@ impl StreamWorkerPool {
             workers.push(
                 builder
                     .spawn(move || {
-                        while let Ok(pos) = requests.recv() {
+                        while let Ok(job) = requests.recv() {
                             let started = Instant::now();
-                            let chunk = generator.generate_chunk(pos);
+                            let (pos, chunk) = match job {
+                                ChunkJob::Generate(pos) => {
+                                    (pos, generator.generate_chunk(pos))
+                                }
+                                ChunkJob::Remesh(chunk) => (chunk.pos(), chunk),
+                            };
                             let (origin_x, origin_z) = pos.world_origin();
                             let mesh = greedy_mesh(&chunk, |x, y, z| {
                                 generator.block_at(origin_x + x, y, origin_z + z)
@@ -92,7 +102,26 @@ impl StreamWorkerPool {
             pending.remove(&pos);
             return false;
         };
-        match sender.try_send(pos) {
+        match sender.try_send(ChunkJob::Generate(pos)) {
+            Ok(()) => true,
+            Err(TrySendError::Full(_) | TrySendError::Disconnected(_)) => {
+                pending.remove(&pos);
+                false
+            }
+        }
+    }
+
+    pub fn request_remesh(&self, chunk: Chunk) -> bool {
+        let pos = chunk.pos();
+        let mut pending = self.pending.lock().expect("pending set poisoned");
+        if !pending.insert(pos) {
+            return false;
+        }
+        let Some(sender) = &self.request_tx else {
+            pending.remove(&pos);
+            return false;
+        };
+        match sender.try_send(ChunkJob::Remesh(chunk)) {
             Ok(()) => true,
             Err(TrySendError::Full(_) | TrySendError::Disconnected(_)) => {
                 pending.remove(&pos);

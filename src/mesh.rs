@@ -66,7 +66,12 @@ where
                     neighbor[axis] += 1;
                     let a = sample(chunk, point, &mut outside);
                     let b = sample(chunk, neighbor, &mut outside);
-                    mask[j * width + i] = face_between(a, b);
+                    mask[j * width + i] = face_between(
+                        a,
+                        b,
+                        slice >= 0,
+                        slice + 1 < dimensions[axis],
+                    );
                 }
             }
 
@@ -139,10 +144,10 @@ where
     }
 }
 
-fn face_between(a: Block, b: Block) -> Option<FaceKey> {
-    if face_visible(a, b) {
+fn face_between(a: Block, b: Block, a_inside: bool, b_inside: bool) -> Option<FaceKey> {
+    if a_inside && face_visible(a, b) {
         Some(FaceKey { block: a, sign: 1 })
-    } else if face_visible(b, a) {
+    } else if b_inside && face_visible(b, a) {
         Some(FaceKey { block: b, sign: -1 })
     } else {
         None
@@ -251,4 +256,3 @@ fn emit_quad(
 fn add(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 }
-

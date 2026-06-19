@@ -1,6 +1,8 @@
 use std::{thread, time::Duration};
 
 use fable_voxel::{
+    block::Block,
+    chunk::Chunk,
     chunk::ChunkPos,
     quality::AdaptiveQuality,
     streaming::{prioritized_chunks, StreamWorkerPool},
@@ -30,6 +32,22 @@ fn generation_runs_off_the_calling_thread() {
     assert_ne!(result.worker_thread, caller);
     assert_eq!(result.pos, ChunkPos::new(2, -3));
     assert!(!result.mesh.is_empty());
+}
+
+#[test]
+fn edited_chunks_can_be_remeshed_on_workers() {
+    let pool = StreamWorkerPool::new(99, 1, 4);
+    let mut chunk = Chunk::new(ChunkPos::new(7, 7));
+    chunk.set(1, 126, 3, Block::Stone);
+    assert!(pool.request_remesh(chunk));
+
+    let result = (0..200)
+        .find_map(|_| {
+            thread::sleep(Duration::from_millis(5));
+            pool.try_recv()
+        })
+        .expect("worker should remesh edited chunk");
+    assert_eq!(result.mesh.opaque_quads, 6);
 }
 
 #[test]
@@ -104,4 +122,3 @@ fn quality_restoration_uses_long_hysteresis() {
     }
     assert_ne!(scaler.settings(), degraded);
 }
-
