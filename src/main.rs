@@ -1,4 +1,3 @@
-fn main() {
-    println!("Fable Voxel renderer is built in Task 6.");
+fn main() -> anyhow::Result<()> {
+    fable_voxel::app::run()
 }
-

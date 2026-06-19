@@ -1,8 +1,14 @@
+pub mod app;
+pub mod benchmark;
 pub mod block;
+pub mod camera;
 pub mod chunk;
+pub mod gpu_mesh;
 pub mod mesh;
+pub mod metrics;
 pub mod quality;
 pub mod raycast;
+pub mod renderer;
 pub mod save;
 pub mod streaming;
 pub mod terrain;

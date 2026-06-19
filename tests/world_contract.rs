@@ -1,6 +1,6 @@
 use fable_voxel::{
     block::Block,
-    chunk::{BlockPos, Chunk, ChunkPos, CHUNK_HEIGHT, CHUNK_SIZE, CHUNK_VOLUME},
+    chunk::{BlockPos, CHUNK_HEIGHT, CHUNK_SIZE, CHUNK_VOLUME, Chunk, ChunkPos},
 };
 
 #[test]
@@ -19,9 +19,21 @@ fn negative_world_coordinates_map_to_expected_chunks() {
         (BlockPos::new(0, 10, 0), ChunkPos::new(0, 0), (0, 10, 0)),
         (BlockPos::new(15, 10, 15), ChunkPos::new(0, 0), (15, 10, 15)),
         (BlockPos::new(16, 10, 16), ChunkPos::new(1, 1), (0, 10, 0)),
-        (BlockPos::new(-1, 10, -1), ChunkPos::new(-1, -1), (15, 10, 15)),
-        (BlockPos::new(-16, 10, -16), ChunkPos::new(-1, -1), (0, 10, 0)),
-        (BlockPos::new(-17, 10, -17), ChunkPos::new(-2, -2), (15, 10, 15)),
+        (
+            BlockPos::new(-1, 10, -1),
+            ChunkPos::new(-1, -1),
+            (15, 10, 15),
+        ),
+        (
+            BlockPos::new(-16, 10, -16),
+            ChunkPos::new(-1, -1),
+            (0, 10, 0),
+        ),
+        (
+            BlockPos::new(-17, 10, -17),
+            ChunkPos::new(-2, -2),
+            (15, 10, 15),
+        ),
     ];
 
     for (world, expected_chunk, expected_local) in cases {
@@ -43,7 +55,11 @@ fn chunk_storage_round_trips_every_boundary() {
         (7, 63, 11),
     ];
     for (i, &(x, y, z)) in samples.iter().enumerate() {
-        let block = if i % 2 == 0 { Block::Stone } else { Block::Water };
+        let block = if i % 2 == 0 {
+            Block::Stone
+        } else {
+            Block::Water
+        };
         chunk.set(x, y, z, block);
         assert_eq!(chunk.get(x, y, z), block);
     }
@@ -52,6 +68,5 @@ fn chunk_storage_round_trips_every_boundary() {
 #[test]
 fn block_storage_stays_compact() {
     assert_eq!(std::mem::size_of::<Block>(), 1);
-    assert!(CHUNK_VOLUME <= 32_768);
+    assert!(std::hint::black_box(CHUNK_VOLUME) <= 32_768);
 }
-

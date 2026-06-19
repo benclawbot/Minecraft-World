@@ -1,5 +1,5 @@
 use crate::{block::Block, chunk::BlockPos};
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use ron::ser::PrettyConfig;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -9,6 +9,7 @@ use std::{
 };
 
 pub const SAVE_VERSION: u32 = 1;
+const MAX_SAVE_BYTES: u64 = 128 * 1024 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SaveData {
@@ -45,17 +46,25 @@ pub fn save_world_atomic(path: impl AsRef<Path>, data: &SaveData) -> Result<()> 
             .with_context(|| format!("create save directory {}", parent.display()))?;
     }
     let temporary = temporary_path(path);
-    let serialized = ron::ser::to_string_pretty(data, PrettyConfig::new())
-        .context("serialize world save")?;
+    let serialized =
+        ron::ser::to_string_pretty(data, PrettyConfig::new()).context("serialize world save")?;
     fs::write(&temporary, serialized)
         .with_context(|| format!("write temporary save {}", temporary.display()))?;
-    fs::rename(&temporary, path)
-        .with_context(|| format!("replace save {}", path.display()))?;
+    fs::rename(&temporary, path).with_context(|| format!("replace save {}", path.display()))?;
     Ok(())
 }
 
 pub fn load_world(path: impl AsRef<Path>) -> Result<SaveData> {
     let path = path.as_ref();
+    let metadata =
+        fs::metadata(path).with_context(|| format!("inspect world save {}", path.display()))?;
+    if metadata.len() > MAX_SAVE_BYTES {
+        bail!(
+            "world save is {} bytes; maximum accepted size is {} bytes",
+            metadata.len(),
+            MAX_SAVE_BYTES
+        );
+    }
     let text =
         fs::read_to_string(path).with_context(|| format!("read world save {}", path.display()))?;
     let data: SaveData = ron::from_str(&text).context("parse world save")?;
@@ -96,4 +105,3 @@ fn temporary_path(path: &Path) -> PathBuf {
     extension.push(".tmp");
     path.with_extension(extension)
 }
-

@@ -1,6 +1,6 @@
 use crate::{
     block::Block,
-    chunk::{Chunk, ChunkPos, CHUNK_HEIGHT, CHUNK_SIZE},
+    chunk::{CHUNK_HEIGHT, CHUNK_SIZE, Chunk, ChunkPos},
 };
 
 #[derive(Clone, Debug)]
@@ -144,12 +144,8 @@ impl TerrainGenerator {
                         for dy in -1_i32..=2 {
                             let manhattan = dx.abs() + dz.abs() + (dy - 1).abs();
                             if manhattan <= 4
-                                && hash2(
-                                    self.seed ^ 0x8A91,
-                                    root_x + dx,
-                                    root_z + dz + dy * 31,
-                                ) % 7
-                                    != 0
+                                && !hash2(self.seed ^ 0x8A91, root_x + dx, root_z + dz + dy * 31)
+                                    .is_multiple_of(7)
                             {
                                 set_world_if_inside(
                                     chunk,
@@ -180,8 +176,7 @@ impl TerrainGenerator {
     fn river_distance(&self, x: f64, z: f64) -> f64 {
         let warp_x = self.value_noise(x, z, 175.0, 0x31) * 72.0;
         let warp_z = self.value_noise(x, z, 175.0, 0x47) * 72.0;
-        self.value_noise(x + warp_x, z + warp_z, 265.0, 0x59)
-            .abs()
+        self.value_noise(x + warp_x, z + warp_z, 265.0, 0x59).abs()
     }
 
     fn fbm(&self, x: f64, z: f64, scale: f64, octaves: usize, salt: u64) -> f64 {

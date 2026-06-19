@@ -1,12 +1,12 @@
 use fable_voxel::{
     block::Block,
-    chunk::{ChunkPos, CHUNK_HEIGHT},
+    chunk::{CHUNK_HEIGHT, ChunkPos},
     terrain::TerrainGenerator,
 };
 
 #[test]
 fn terrain_is_deterministic_for_seed_and_position() {
-    let generator = TerrainGenerator::new(0xFAB1_E500_5);
+    let generator = TerrainGenerator::new(0x000F_AB1E_5005);
     let a = generator.generate_chunk(ChunkPos::new(-7, 11));
     let b = generator.generate_chunk(ChunkPos::new(-7, 11));
     assert_eq!(a.blocks(), b.blocks());
@@ -42,10 +42,12 @@ fn generated_chunk_contains_strata_and_surface_materials() {
     let chunk = generator.generate_chunk(ChunkPos::new(0, 0));
 
     assert!(chunk.blocks().contains(&Block::Stone));
-    assert!(chunk.blocks().iter().any(|block| matches!(
-        block,
-        Block::Grass | Block::Sand | Block::Snow
-    )));
+    assert!(
+        chunk
+            .blocks()
+            .iter()
+            .any(|block| matches!(block, Block::Grass | Block::Sand | Block::Snow))
+    );
     assert!(chunk.non_air_count() > 4_000);
 }
 
@@ -59,5 +61,8 @@ fn rivers_create_water_below_sea_level() {
         .filter(|&(x, z)| generator.height_at(x, z) < TerrainGenerator::SEA_LEVEL)
         .count();
 
-    assert!(water_columns > 8, "expected river water columns, got {water_columns}");
+    assert!(
+        water_columns > 8,
+        "expected river water columns, got {water_columns}"
+    );
 }

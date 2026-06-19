@@ -2,9 +2,9 @@ use std::{collections::HashMap, fs, time::SystemTime};
 
 use fable_voxel::{
     block::Block,
-    chunk::{BlockPos, ChunkPos, CHUNK_SIZE},
+    chunk::{BlockPos, CHUNK_SIZE, ChunkPos},
     raycast::raycast,
-    save::{load_world, save_world_atomic, SaveData, SAVE_VERSION},
+    save::{SAVE_VERSION, SaveData, load_world, save_world_atomic},
     world::World,
 };
 use glam::Vec3;
@@ -12,18 +12,13 @@ use glam::Vec3;
 #[test]
 fn voxel_dda_returns_hit_and_adjacent_position() {
     let target = BlockPos::new(3, 5, 7);
-    let hit = raycast(
-        Vec3::new(0.2, 5.5, 7.5),
-        Vec3::X,
-        8.0,
-        |pos| {
-            if pos == target {
-                Block::Stone
-            } else {
-                Block::Air
-            }
-        },
-    )
+    let hit = raycast(Vec3::new(0.2, 5.5, 7.5), Vec3::X, 8.0, |pos| {
+        if pos == target {
+            Block::Stone
+        } else {
+            Block::Air
+        }
+    })
     .expect("ray should hit target");
 
     assert_eq!(hit.block, target);
@@ -56,6 +51,23 @@ fn ten_thousand_edits_remain_sparse_and_correct() {
 }
 
 #[test]
+fn torch_index_tracks_placement_and_removal() {
+    let mut world = World::new(5);
+    let near = BlockPos::new(1, 60, 1);
+    let far = BlockPos::new(80, 60, 80);
+    world.set_block(far, Block::Torch);
+    world.set_block(near, Block::Torch);
+
+    let torches = world.nearest_torches(glam::Vec3::new(0.0, 60.0, 0.0), 1);
+    assert_eq!(torches, vec![near]);
+    world.set_block(near, Block::Air);
+    assert_eq!(
+        world.nearest_torches(glam::Vec3::new(0.0, 60.0, 0.0), 1),
+        vec![far]
+    );
+}
+
+#[test]
 fn save_round_trips_one_hundred_times() {
     let unique = SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)
@@ -81,4 +93,3 @@ fn save_round_trips_one_hundred_times() {
     }
     fs::remove_file(path).unwrap();
 }
-
