@@ -1,9 +1,9 @@
 use crate::{
     chunk::{Chunk, ChunkPos},
-    mesh::{greedy_mesh, MeshData},
+    mesh::{MeshData, greedy_mesh},
     terrain::TerrainGenerator,
 };
-use crossbeam_channel::{bounded, Receiver, Sender, TryRecvError, TrySendError};
+use crossbeam_channel::{Receiver, Sender, TryRecvError, TrySendError, bounded};
 use std::{
     collections::HashSet,
     sync::{Arc, Mutex},
@@ -54,9 +54,7 @@ impl StreamWorkerPool {
                         while let Ok(job) = requests.recv() {
                             let started = Instant::now();
                             let (pos, chunk) = match job {
-                                ChunkJob::Generate(pos) => {
-                                    (pos, generator.generate_chunk(pos))
-                                }
+                                ChunkJob::Generate(pos) => (pos, generator.generate_chunk(pos)),
                                 ChunkJob::Remesh(chunk) => (chunk.pos(), chunk),
                             };
                             let (origin_x, origin_z) = pos.world_origin();

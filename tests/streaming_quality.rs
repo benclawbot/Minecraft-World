@@ -5,7 +5,7 @@ use fable_voxel::{
     chunk::Chunk,
     chunk::ChunkPos,
     quality::AdaptiveQuality,
-    streaming::{prioritized_chunks, StreamWorkerPool},
+    streaming::{StreamWorkerPool, prioritized_chunks},
 };
 
 #[test]
@@ -100,9 +100,7 @@ fn adaptive_quality_degrades_in_visual_cost_order() {
     for _ in 0..4 {
         scaler.update(40.0, 0.25);
     }
-    assert!(
-        scaler.settings().render_distance < foliage_reduced.render_distance
-    );
+    assert!(scaler.settings().render_distance < foliage_reduced.render_distance);
 }
 
 #[test]

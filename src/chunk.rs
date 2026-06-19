@@ -110,7 +110,9 @@ impl Chunk {
     }
 
     pub fn non_air_count(&self) -> usize {
-        self.blocks.iter().filter(|block| block.is_rendered()).count()
+        self.blocks
+            .iter()
+            .filter(|block| block.is_rendered())
+            .count()
     }
 }
-

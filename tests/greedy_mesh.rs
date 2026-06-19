@@ -1,6 +1,6 @@
 use fable_voxel::{
     block::Block,
-    chunk::{Chunk, ChunkPos, CHUNK_SIZE},
+    chunk::{CHUNK_SIZE, Chunk, ChunkPos},
     mesh::greedy_mesh,
 };
 
@@ -57,4 +57,3 @@ fn neighbor_samples_hide_chunk_boundary_faces() {
 
     assert_eq!(mesh.opaque_quads, 5);
 }
-

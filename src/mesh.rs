@@ -1,6 +1,6 @@
 use crate::{
     block::Block,
-    chunk::{Chunk, CHUNK_HEIGHT, CHUNK_SIZE},
+    chunk::{CHUNK_HEIGHT, CHUNK_SIZE, Chunk},
 };
 use bytemuck::{Pod, Zeroable};
 
@@ -66,12 +66,8 @@ where
                     neighbor[axis] += 1;
                     let a = sample(chunk, point, &mut outside);
                     let b = sample(chunk, neighbor, &mut outside);
-                    mask[j * width + i] = face_between(
-                        a,
-                        b,
-                        slice >= 0,
-                        slice + 1 < dimensions[axis],
-                    );
+                    mask[j * width + i] =
+                        face_between(a, b, slice >= 0, slice + 1 < dimensions[axis]);
                 }
             }
 
@@ -85,9 +81,7 @@ where
                     };
 
                     let mut rect_width = 1;
-                    while i + rect_width < width
-                        && mask[j * width + i + rect_width] == Some(key)
-                    {
+                    while i + rect_width < width && mask[j * width + i + rect_width] == Some(key) {
                         rect_width += 1;
                     }
 

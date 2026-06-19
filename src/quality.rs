@@ -68,4 +68,3 @@ impl AdaptiveQuality {
         previous != self.degradation_step
     }
 }
-

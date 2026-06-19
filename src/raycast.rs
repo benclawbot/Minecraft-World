@@ -101,4 +101,3 @@ fn initial_boundary(origin: f32, voxel: i32, step: i32, delta: f32) -> f32 {
         f32::INFINITY
     }
 }
-
