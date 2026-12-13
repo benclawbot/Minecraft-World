@@ -1,5 +1,8 @@
 # Minecraft World
 
+![Minecraft World · Project House](assets/project-house-cover.webp)
+
+
 Minecraft World is a native Windows voxel sandbox focused on scenic procedural worlds, responsive creative-mode building, and unusually high performance on integrated graphics. The executable identifies itself as **Fable Voxel**, the engine and game name used throughout the source.
 
 It was designed around an LG Gram 16-class target: Intel i7 CPU, 16 GB RAM, Intel Iris Xe graphics, and a 2560×1600 display. Instead of chasing expensive AAA techniques, the renderer concentrates its budget on atmosphere, color, silhouettes, motion, and long vistas.
