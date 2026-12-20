@@ -1,6 +1,6 @@
 # Minecraft World
 
-![Minecraft World · Project House](assets/project-house-cover.webp)
+![Minecraft World · Project House](assets/project-house-game-hero.webp)
 
 
 Minecraft World is a native Windows voxel sandbox focused on scenic procedural worlds, responsive creative-mode building, and unusually high performance on integrated graphics. The executable identifies itself as **Fable Voxel**, the engine and game name used throughout the source.
