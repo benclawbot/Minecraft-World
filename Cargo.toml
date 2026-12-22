@@ -21,7 +21,7 @@ path = "src/bin/voxel-bench.rs"
 anyhow = "1.0.100"
 bytemuck = { version = "1.25.0", features = ["derive"] }
 crossbeam-channel = "0.5.15"
-glam = { version = "0.33.1", features = ["bytemuck", "serde"] }
+glam = { version = "0.34.3", features = ["bytemuck", "serde"] }
 pollster = "0.4.0"
 ron = "0.12.1"
 serde = { version = "1.0.228", features = ["derive"] }
